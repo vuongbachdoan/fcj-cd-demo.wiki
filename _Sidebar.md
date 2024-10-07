@@ -1,6 +1,6 @@
 ![Call Center Icon](https://media.licdn.com/dms/image/v2/D5616AQFWmrxjBfjRKg/profile-displaybackgroundimage-shrink_200_800/profile-displaybackgroundimage-shrink_200_800/0/1701869524671?e=2147483647&v=beta&t=HY44yvuePazYqJf2gbNXpQBh6m0Akz55oXWGlY_ZG2A)
 
-# Navigation
+# Table of Contents
 
 ## Prerequisites
 ## Architecture Overview
