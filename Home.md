@@ -2,18 +2,6 @@
 
 This guide provides step-by-step instructions to create a call center solution that integrates Amazon Bedrock as an AI assistant and uses OpenAI's Whisper model for real-time voice-to-text transcription. The implementation will utilize Amazon SageMaker to deploy Whisper and Amazon Bedrock to enhance the interaction with AI-driven responses.
 
-## Table of Contents
-
-- [Prerequisites](#prerequisites)
-- [Architecture Overview](#architecture-overview)
-- [Setup Instructions](#setup-instructions)
-  - [Step 0: Setup Local Environment](#step-0-setup-local-environment)
-  - [Step 1: Create Whisper Endpoint](#step-1-create-whisper-endpoint)
-  - [Step 2: Deploy Lambda Functions](#step-2-deploy-lambda-functions)
-  - [Step 3: Create Amazon Connect Instance](#step-3-create-amazon-connect-instance)
-  - [Step 4: Create Call Center Flow](#step-4-create-call-center-flow)
-  - [Step 5: Modify the Call Center Flow](#step-5-modify-the-call-center-flow)
-
 ## Prerequisites
 
 Before getting started, ensure you have the following:
