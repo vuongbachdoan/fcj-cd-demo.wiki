@@ -1,13 +1,32 @@
-# Building a Call Center with Amazon Bedrock Assistant and Whisper for Voice-to-Text
+# First Cloud Journey Cloud Day - Generative AI Call Center
 
 This guide provides step-by-step instructions to create a call center solution that integrates Amazon Bedrock as an AI assistant and uses OpenAI's Whisper model for real-time voice-to-text transcription. The implementation will utilize Amazon SageMaker to deploy Whisper and Amazon Bedrock to enhance the interaction with AI-driven responses.
+
+## Table of Contents
+
+- [Prerequisites](#prerequisites)
+- [Architecture Overview](#architecture-overview)
+- [Setup Instructions](#setup-instructions)
+  - [Step 1: Create Whisper Endpoint](#step-1-create-whisper-endpoint)
+  - [Step 2: Deploy Lambda Function](#step-2-deploy-lambda-function)
+  - [Step 3: Set Up Amazon Connect Flow](#step-3-set-up-amazon-connect-flow)
+- [Congratulations](#congratulations)
 
 ## Prerequisites
 
 Before getting started, ensure you have the following:
 
-- An AWS account with access to Amazon SageMaker, Amazon S3, and Amazon Bedrock.
-- Basic knowledge of Python and familiarity with AWS services.
+- An AWS account with access to:
+  - Amazon Connect 
+  - Kinesis Video Stream
+  - Bedrock
+  - SQS
+  - Lambda
+  - SageMaker
+  - DynamoDB
+
+- Basic knowledge of Python, Jupyter Notebook, and familiarity with AWS services.
+
 - [AWS CLI](https://aws.amazon.com/cli/) and [SageMaker Studio](https://aws.amazon.com/sagemaker/studio/) set up on your machine.
 
 ## Architecture Overview
@@ -16,90 +35,107 @@ Before getting started, ensure you have the following:
 
 ## Setup Instructions
 
-### Step 0: Setup Local Environment
-
-Configure your AWS CLI profile:
-
-```bash
-aws configure
-```
-
-Create the following script:
-
-```bash
-./scripts/create_deployment_bucket.sh dev
-```
-
 ### Step 1: Create Whisper Endpoint
 
-To run the example in this repository, navigate to the [notebook](./whisper-inference-deploy.ipynb). This notebook can be run end-to-end in [SageMaker Studio](https://aws.amazon.com/sagemaker/studio/). We recommend using Python 3 (Data Science 3.0) with Python 3.10, and a `ml.m5.large` instance inside of SageMaker Studio to run the notebook. Running through the notebook, you will be able to:
+**About Whisper**  
+The Whisper endpoint is a powerful tool for speech recognition, offering extensive capabilities for transcription and understanding spoken language across various applications. It leverages advanced machine learning techniques to deliver accurate and efficient transcriptions.
 
-1. Save a serialized Whisper model to Amazon S3.
-2. Create a SageMaker model object from this serialized model.
-3. Deploy a SageMaker real-time endpoint with a custom script for audio-to-text transcription.
-4. Send in audio signals in real-time for transcription.
-5. Delete the SageMaker endpoint.
+#### How it Works
 
-### Step 2: Deploy Lambda Functions
+The Jupyter notebook deploys a SageMaker endpoint with a custom inference script similar to this [example in the SageMaker SDK documentation](https://sagemaker-examples.readthedocs.io/en/latest/introduction_to_amazon_algorithms/xgboost_abalone/xgboost_inferenece_script_mode.html). The components required to deploy a pre-trained model to an endpoint in SageMaker are:
+1. A serialized model artifact (tar file) in Amazon S3.
+2. The code and requirements that run inference.
 
-Follow these steps to deploy Lambda functions using the script located in `/scripts/serverless_deploy.sh`:
+These components are packaged into a SageMaker endpoint, which serves the serialized model with custom code behind it as an API. See the architecture below for a visual description.
 
-1. **Open your terminal.**
-2. **Add Whisper endpoint to your function:**
+![Architecture](https://github.com/vuongbachdoan/fcj-cd-demo/blob/main/whisper/imgs/endpoint-arch.png?raw=true)
 
-   ```bash
-   nano ./env/dev.sh
+#### Setup SageMaker Notebook
 
-   export whisperEndPoint="your_whisper_endpoint_here"
-   ```
+1. Navigate to the [SageMaker dashboard](https://us-west-2.console.aws.amazon.com/sagemaker).
+2. Go to **Application and IDEs** > **Notebooks** in the left sidebar.
+3. Click **Create notebook instance** and complete the following configurations:
+   - For **Notebook instance name**, enter a unique name.
+   - For **Notebook instance type**, choose **ml.m5.2xlarge**.
+   - Expand **Additional configuration** and set the **Volume size** in GB to **10GB**.
+   - Leave other fields as default.
+4. Wait until the status of the notebook instance changes to **In service** before using the instance.
+5. Open **JupyterLab** to run your notebook.
 
-3. **Run the deployment script:**
+#### Run Notebook
 
-   ```bash
-   ./scripts/serverless_deploy.sh
-   ```
+1. Navigate to the `/whisper` folder in your current repository.
+2. Copy all files and folders, upload them to the current notebook, and run the notebook.
+3. It is recommended to run every cell one by one.
+4. The folder structure will look like this:
 
-4. **Verify the deployment in the AWS Console** to confirm that the Lambda functions are properly deployed. You will see the following information in the terminal:
+![Folder Structure](https://github.com/vuongbachdoan/fcj-cd-demo/blob/main/whisper/imgs/notebook.png?raw=true)
 
-   ```bash
-   functions:
-   startstreaming: dev-connectvoice-start-streaming (11 MB)
-   processstream: dev-connectvoice-process-stream (11 MB)
-   virtualagent: dev-connectvoice-virtual-agent (11 MB)
-   ```
+> You will have an endpoint named **whisper-endpoint** under **Inference** > **Endpoints**.
 
-### Step 3: Create Amazon Connect Instance
+### Step 2: Deploy Lambda Function
 
-Here are the concise steps to create an Amazon Connect instance:
+1. Navigate to `/amazon-connect` in your current repository.
+2. Run the following command on your local computer:
 
-1. **Go to Amazon Connect Console:**  
-   Open the [Amazon Connect Console](https://console.aws.amazon.com/connect/home) and click **"Create an instance."**
+    ```bash
+    aws configure
+    ```
 
-2. **Identity Management:**  
-   Choose how to manage users (Amazon Connect or SAML 2.0), then click **"Next."**
+   Then enter your AWS Access Key ID, AWS Secret Access Key, and Default region name (**us-west-2**).
 
-3. **Instance Alias:**  
-   Enter a unique alias for your instance and click **"Next."**
+3. Clone the repository:
 
-4. **Admin Account:**  
-   Create an administrator account and click **"Next."**
+    ```bash
+    git clone https://github.com/vuongbachdoan/fcj-cd-demo.git
+    cd amazon-connect
+    ```
 
-5. **Telephony Options:**  
-   Enable inbound/outbound calls and chat if needed, then click **"Next."**
+4. Create a `.env` file:
 
-6. **Data Storage:**  
-   Select the S3 bucket for storing data and click **"Next."**
+    ```bash
+    cat << EOF > .env
+    WHISPER_ENDPOINT="whisper-endpoint"
+    EOF
+    ```
 
-7. **Review and Create:**  
-   Review your settings and click **"Create instance."**
+5. Execute the following script once:
 
-8. **Access Instance:**  
-   Once ready, click the instance URL and sign in with the admin credentials.
+    ```bash
+    ./scripts/create_deployment_bucket.sh dev
+    ```
 
-### Step 4: Create Call Center Flow
+6. To deploy, execute this script as often as required:
 
-Copy the `0001 - Live agent.json` from the `contact_flow` directory to use the pre-defined flow.
+    ```bash
+    ./scripts/serverless_deploy.sh dev
+    ```
 
-### Step 5: Modify the Call Center Flow
+7. Set up a contact flow that starts media streaming and passes the following parameters to the ProcessStream Lambda:
+   - `kvsStreamArn`: the stream ARN from the contact attribute in Connect.
+   - `kvsStartFragment`: the KVS start fragment number from the contact attribute in Connect.
 
+8. Add any Lambda functions used to the Amazon Connect instance. The `ContactId` is fetched from the standard request attribute:
 
+    ```python
+    event.Details.ContactData.ContactId
+    ```
+
+9. This should start populating an IVR real-time transcript into DynamoDB.
+
+10. **Enable KVS media streaming** in your Amazon Connect instance and set a sane retention period for KVS (24 hours minimum during testing).
+
+![KVS Enable](https://github.com/vuongbachdoan/fcj-cd-demo/blob/main/amazon-connect/doc/enable_kvs.png?raw=true)
+
+### Step 3: Set Up Amazon Connect Flow
+
+1. Access your Amazon Connect instance with your account credentials.
+2. Create a flow using the template located at `amazon-connect/contact_flow/prsv-aws-connect-flow.json`.
+3. Claim a phone number by navigating to **Phone numbers > Voice > Toll free > Choose the flow you imported previously**.
+4. You're all set! Call your contact center now.
+
+## 🎉 Congratulations! 🎉
+
+In this workshop, you have learned how to implement a call center using Amazon Connect and Generative AI. You’ve gained valuable insights into setting up efficient customer support systems that leverage cutting-edge technology to enhance user experience.
+
+Feel free to ask me any questions about this solution! Connect with me on [LinkedIn](https://www.linkedin.com/in/vuongbd2007/).
